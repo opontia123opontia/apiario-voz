@@ -1,0 +1,735 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#d97706" />
+  <title>Apiario Voz v2 - Manos Libres & Excel</title>
+  <link rel="manifest" href="manifest.json" />
+  <style>
+    :root {
+      --bg: #fefce8;
+      --card: #ffffff;
+      --primary: #d97706;
+      --primary-dark: #b45309;
+      --accent: #16a34a;
+      --danger: #dc2626;
+      --text: #1c1917;
+      --muted: #57534e;
+      --border: #fde68a;
+    }
+    * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    body { margin: 0; background: var(--bg); color: var(--text); padding-bottom: 92px; }
+    header {
+      background: var(--primary);
+      color: #fff;
+      padding: 14px 16px;
+      position: sticky;
+      top: 0;
+      z-index: 10;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.12);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    header h1 { margin: 0; font-size: 1.2rem; }
+    .container { padding: 14px; max-width: 720px; margin: 0 auto; }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 14px;
+      margin-bottom: 14px;
+      box-shadow: 0 2px 5px rgba(0,0,0,0.04);
+    }
+    h2 { margin: 0 0 10px 0; font-size: 1.05rem; color: var(--primary-dark); }
+    label { display: block; font-size: 0.85rem; font-weight: 600; margin-top: 10px; color: var(--muted); }
+    input, select, textarea {
+      width: 100%;
+      padding: 10px;
+      margin-top: 4px;
+      border-radius: 10px;
+      border: 1px solid #d6d3d1;
+      font-size: 1rem;
+      background: #fff;
+    }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .btn {
+      width: 100%;
+      padding: 12px;
+      border: none;
+      border-radius: 12px;
+      font-size: 0.98rem;
+      font-weight: 700;
+      cursor: pointer;
+      margin-top: 10px;
+    }
+    .btn-primary { background: var(--primary); color: #fff; }
+    .btn-primary:active { background: var(--primary-dark); }
+    .btn-success { background: var(--accent); color: #fff; }
+    .btn-secondary { background: #e7e5e4; color: var(--text); }
+    .btn-danger { background: var(--danger); color: #fff; padding: 6px 10px; font-size: 0.8rem; width: auto; margin-top: 0; }
+    .voice-controls { display: flex; flex-direction: column; align-items: center; gap: 8px; }
+    .voice-btn {
+      background: linear-gradient(135deg, #f59e0b, #d97706);
+      color: #fff;
+      border: none;
+      border-radius: 50%;
+      width: 78px;
+      height: 78px;
+      font-size: 2rem;
+      box-shadow: 0 4px 12px rgba(217,119,6,0.45);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+    }
+    .voice-btn.listening {
+      background: var(--danger);
+      animation: pulse 1.2s infinite;
+    }
+    .handsfree-btn {
+      background: #1c1917;
+      color: #fef3c7;
+      border: 2px solid #d97706;
+      border-radius: 99px;
+      padding: 9px 18px;
+      font-size: 0.9rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .handsfree-btn.active {
+      background: var(--accent);
+      color: #fff;
+      border-color: #15803d;
+    }
+    @keyframes pulse {
+      0% { transform: scale(1); }
+      50% { transform: scale(1.08); }
+      100% { transform: scale(1); }
+    }
+    .status-text { text-align: center; font-size: 0.88rem; color: var(--muted); min-height: 20px; font-weight: 600; }
+    .cmd-hint {
+      background: #fffbeb;
+      border: 1px dashed #f59e0b;
+      border-radius: 10px;
+      padding: 8px 10px;
+      font-size: 0.78rem;
+      color: #78350f;
+      margin-top: 8px;
+      line-height: 1.4;
+    }
+    .hive-item {
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px 12px;
+      margin-bottom: 10px;
+      background: #fffbeb;
+    }
+    .hive-header { display: flex; justify-content: space-between; align-items: center; }
+    .badge {
+      display: inline-block;
+      background: #fef3c7;
+      color: #92400e;
+      padding: 2px 8px;
+      border-radius: 99px;
+      font-size: 0.75rem;
+      font-weight: 600;
+      margin-right: 4px;
+      margin-top: 4px;
+    }
+    .tabs {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      background: #fff;
+      border-top: 1px solid #e7e5e4;
+      display: flex;
+      z-index: 20;
+    }
+    .tab {
+      flex: 1;
+      text-align: center;
+      padding: 12px 4px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: var(--muted);
+      cursor: pointer;
+    }
+    .tab.active { color: var(--primary-dark); border-top: 3px solid var(--primary); }
+    .hidden { display: none; }
+    .log-entry {
+      border-left: 3px solid var(--primary);
+      padding: 8px 10px;
+      margin-top: 8px;
+      background: #fafaf9;
+      border-radius: 0 8px 8px 0;
+      font-size: 0.88rem;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Apiario Voz</h1>
+    <span id="hive-count" style="font-size:0.85rem;font-weight:600;">0 colmenas</span>
+  </header>
+
+  <div class="container">
+    <!-- TAB 1: INSPECCIÓN POR VOZ -->
+    <section id="tab-inspect">
+      <div class="card">
+        <h2>Dictado y Manos Libres</h2>
+        <div class="voice-controls">
+          <button id="voiceBtn" class="voice-btn" title="Dictado puntual">🎤</button>
+          <button id="handsFreeBtn" class="handsfree-btn" onclick="toggleHandsFree()">
+            Activar Modo Manos Libres (continuo)
+          </button>
+        </div>
+        <div id="voiceStatus" class="status-text" style="margin-top:8px;">Pulsa el micrófono o activa Manos Libres</div>
+        <div id="transcriptPreview" style="font-size:0.82rem;color:#44403c;margin-top:4px;font-style:italic;text-align:center;"></div>
+        <div class="cmd-hint">
+          <strong>Comandos de voz en Manos Libres:</strong><br/>
+          • <em>"colmena 3"</em> o <em>"siguiente colmena"</em> → Cambia de colmena<br/>
+          • <em>"reina vista, 4 cuadros de cría, bastante miel, sin varroa, 32 kilos"</em> → Rellena campos<br/>
+          • <em>"guardar"</em> → Guarda la revisión y confirma por voz<br/>
+          • <em>"limpiar"</em> → Borra los campos para empezar de cero
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>Datos de la revisión</h2>
+        <label>Colmena</label>
+        <select id="hiveSelect"></select>
+
+        <div class="grid-2">
+          <div>
+            <label>Tipo de colmena</label>
+            <select id="hiveType">
+              <option value="Langstroth">Langstroth</option>
+              <option value="Dadant">Dadant</option>
+              <option value="Layens">Layens</option>
+              <option value="Warre">Warré</option>
+              <option value="Núcleo">Núcleo</option>
+            </select>
+          </div>
+          <div>
+            <label>Peso estimado (kg)</label>
+            <input type="number" step="0.5" id="weightKg" placeholder="Ej. 32.5" />
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <div>
+            <label>Reina</label>
+            <select id="queenStatus">
+              <option value="No vista">No vista</option>
+              <option value="Vista">Vista</option>
+              <option value="Postura vista">Postura vista</option>
+              <option value="Ausente">Ausente</option>
+            </select>
+          </div>
+          <div>
+            <label>Cuadros de cría</label>
+            <input type="number" id="broodFrames" min="0" max="20" placeholder="Ej. 4" />
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <div>
+            <label>Nivel de miel</label>
+            <select id="honeyLevel">
+              <option value="Normal">Normal</option>
+              <option value="Escasa">Escasa</option>
+              <option value="Bastante">Bastante</option>
+              <option value="Llena">Llena</option>
+            </select>
+          </div>
+          <div>
+            <label>Nivel de polen</label>
+            <select id="pollenLevel">
+              <option value="Normal">Normal</option>
+              <option value="Escaso">Escaso</option>
+              <option value="Bastante">Bastante</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <div>
+            <label>Varroa</label>
+            <select id="varroaStatus">
+              <option value="No vista">No vista</option>
+              <option value="Leve">Leve</option>
+              <option value="Alta">Alta</option>
+              <option value="Sin varroa">Sin varroa</option>
+            </select>
+          </div>
+          <div>
+            <label>Tratamiento varroa</label>
+            <input type="text" id="varroaTreatment" placeholder="Ej. Ácido oxálico, Apivar..." />
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <div>
+            <label>Temperamento</label>
+            <select id="temperament">
+              <option value="Dócil">Dócil</option>
+              <option value="Nerviosa">Nerviosa</option>
+              <option value="Agresiva">Agresiva</option>
+            </select>
+          </div>
+          <div>
+            <label>Realeras / Fuerza</label>
+            <select id="strength">
+              <option value="Fuerte">Fuerte</option>
+              <option value="Media">Media</option>
+              <option value="Débil">Débil</option>
+              <option value="Con realeras">Con realeras</option>
+            </select>
+          </div>
+        </div>
+
+        <label>Notas / Transcripción</label>
+        <textarea id="notes" rows="3" placeholder="Detalles adicionales de la visita..."></textarea>
+
+        <button class="btn btn-primary" onclick="saveInspection(false)">Guardar inspección</button>
+      </div>
+    </section>
+
+    <!-- TAB 2: MIS COLMENAS -->
+    <section id="tab-hives" class="hidden">
+      <div class="card">
+        <h2>Añadir nueva colmena</h2>
+        <div class="grid-2">
+          <div>
+            <label>Nombre o número</label>
+            <input type="text" id="newHiveName" placeholder="Ej. Colmena 03" />
+          </div>
+          <div>
+            <label>Tipo</label>
+            <select id="newHiveType">
+              <option value="Langstroth">Langstroth</option>
+              <option value="Dadant">Dadant</option>
+              <option value="Layens">Layens</option>
+              <option value="Warre">Warré</option>
+              <option value="Núcleo">Núcleo</option>
+            </select>
+          </div>
+        </div>
+        <button class="btn btn-primary" onclick="addHive()">Añadir colmena</button>
+      </div>
+      <div id="hivesList"></div>
+    </section>
+
+    <!-- TAB 3: HISTORIAL Y EXPORTACIÓN -->
+    <section id="tab-history" class="hidden">
+      <div class="card">
+        <h2>Historial y exportación</h2>
+        <div class="grid-2">
+          <button class="btn btn-success" onclick="exportCSV()">Exportar Excel (.csv)</button>
+          <button class="btn btn-secondary" onclick="exportData()">Copia JSON</button>
+        </div>
+        <div id="historyList" style="margin-top:12px;"></div>
+      </div>
+    </section>
+  </div>
+
+  <nav class="tabs">
+    <div class="tab active" onclick="switchTab('inspect', this)">🎤 Inspección</div>
+    <div class="tab" onclick="switchTab('hives', this)">🐝 Colmenas</div>
+    <div class="tab" onclick="switchTab('history', this)">📊 Historial</div>
+  </nav>
+
+  <script>
+    const STORAGE_KEY = 'apiario_voz_data_v2';
+    let state = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null') || {
+      hives: [
+        { id: '1', name: 'Colmena 1', type: 'Langstroth' },
+        { id: '2', name: 'Colmena 2', type: 'Dadant' }
+      ],
+      logs: []
+    };
+
+    let handsFreeMode = false;
+    let listening = false;
+    let wakeLock = null;
+    let recognition = null;
+
+    function speak(msg) {
+      if ('speechSynthesis' in window) {
+        window.speechSynthesis.cancel();
+        const u = new SpeechSynthesisUtterance(msg);
+        u.lang = 'es-ES';
+        u.rate = 1.05;
+        window.speechSynthesis.speak(u);
+      }
+    }
+
+    async function requestWakeLock() {
+      try {
+        if ('wakeLock' in navigator) {
+          wakeLock = await navigator.wakeLock.request('screen');
+        }
+      } catch (e) {}
+    }
+
+    function releaseWakeLock() {
+      if (wakeLock) {
+        wakeLock.release().catch(() => {});
+        wakeLock = null;
+      }
+    }
+
+    function persist() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      renderAll();
+    }
+
+    function switchTab(name, el) {
+      document.querySelectorAll('section').forEach(s => s.classList.add('hidden'));
+      document.getElementById('tab-' + name).classList.remove('hidden');
+      document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+      el.classList.add('active');
+    }
+
+    function addHive() {
+      const name = document.getElementById('newHiveName').value.trim();
+      const type = document.getElementById('newHiveType').value;
+      if (!name) return alert('Escribe un nombre o número para la colmena.');
+      state.hives.push({ id: Date.now().toString(), name, type });
+      document.getElementById('newHiveName').value = '';
+      persist();
+    }
+
+    function deleteHive(id) {
+      if (!confirm('¿Eliminar esta colmena?')) return;
+      state.hives = state.hives.filter(h => h.id !== id);
+      persist();
+    }
+
+    function clearForm() {
+      document.getElementById('weightKg').value = '';
+      document.getElementById('queenStatus').value = 'No vista';
+      document.getElementById('broodFrames').value = '';
+      document.getElementById('honeyLevel').value = 'Normal';
+      document.getElementById('pollenLevel').value = 'Normal';
+      document.getElementById('varroaStatus').value = 'No vista';
+      document.getElementById('varroaTreatment').value = '';
+      document.getElementById('temperament').value = 'Dócil';
+      document.getElementById('strength').value = 'Fuerte';
+      document.getElementById('notes').value = '';
+      document.getElementById('transcriptPreview').textContent = '';
+    }
+
+    function saveInspection(fromVoice = false) {
+      const hiveId = document.getElementById('hiveSelect').value;
+      const hive = state.hives.find(h => h.id === hiveId);
+      if (!hive) {
+        if (fromVoice) speak('No hay ninguna colmena seleccionada');
+        else alert('Primero crea o selecciona una colmena.');
+        return;
+      }
+
+      const entry = {
+        id: Date.now().toString(),
+        date: new Date().toLocaleString('es-ES'),
+        hiveId: hive.id,
+        hiveName: hive.name,
+        hiveType: document.getElementById('hiveType').value,
+        weightKg: document.getElementById('weightKg').value,
+        queenStatus: document.getElementById('queenStatus').value,
+        broodFrames: document.getElementById('broodFrames').value,
+        honeyLevel: document.getElementById('honeyLevel').value,
+        pollenLevel: document.getElementById('pollenLevel').value,
+        varroaStatus: document.getElementById('varroaStatus').value,
+        varroaTreatment: document.getElementById('varroaTreatment').value,
+        temperament: document.getElementById('temperament').value,
+        strength: document.getElementById('strength').value,
+        notes: document.getElementById('notes').value
+      };
+      state.logs.unshift(entry);
+      persist();
+      clearForm();
+      if (fromVoice) {
+        speak('Guardada ' + hive.name);
+        document.getElementById('voiceStatus').textContent = 'Guardada ' + hive.name + '. Escuchando siguiente...';
+      } else {
+        alert('Inspección guardada para ' + hive.name);
+      }
+    }
+
+    // Exportar a CSV compatible con Excel (UTF-8 con BOM y punto y coma)
+    function exportCSV() {
+      if (state.logs.length === 0) return alert('No hay inspecciones para exportar.');
+      const headers = [
+        'Fecha', 'Colmena', 'Tipo', 'Peso (kg)', 'Reina',
+        'Cuadros de cría', 'Miel', 'Polen', 'Varroa',
+        'Tratamiento Varroa', 'Temperamento', 'Fuerza / Realeras', 'Notas'
+      ];
+      const escapeCell = (val) => {
+        const s = String(val ?? '').replace(/"/g, '""').replace(/\r?\n/g, ' ');
+        return `"${s}"`;
+      };
+      const rows = state.logs.map(l => [
+        l.date, l.hiveName, l.hiveType, l.weightKg, l.queenStatus,
+        l.broodFrames, l.honeyLevel, l.pollenLevel, l.varroaStatus,
+        l.varroaTreatment, l.temperament, l.strength, l.notes
+      ].map(escapeCell).join(';'));
+
+      const csvContent = '\uFEFF' + [headers.map(escapeCell).join(';'), ...rows].join('\n');
+      const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      const fecha = new Date().toISOString().slice(0, 10);
+      a.href = url;
+      a.download = `apiario-inspecciones-${fecha}.csv`;
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    function exportData() {
+      const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'apiario-backup.json';
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    function renderAll() {
+      document.getElementById('hive-count').textContent = state.hives.length + ' colmenas';
+      const select = document.getElementById('hiveSelect');
+      const currentVal = select.value;
+      select.innerHTML = state.hives.map(h => `<option value="${h.id}">${h.name} (${h.type})</option>`).join('');
+      if (currentVal && state.hives.some(h => h.id === currentVal)) select.value = currentVal;
+
+      const hivesList = document.getElementById('hivesList');
+      hivesList.innerHTML = state.hives.map(h => {
+        const lastLog = state.logs.find(l => l.hiveId === h.id);
+        return `
+          <div class="hive-item">
+            <div class="hive-header">
+              <strong>${h.name}</strong>
+              <button class="btn btn-danger" onclick="deleteHive('${h.id}')">Borrar</button>
+            </div>
+            <div>
+              <span class="badge">${h.type}</span>
+              ${lastLog ? `<span class="badge">Última: ${lastLog.date}</span>` : '<span class="badge">Sin revisiones</span>'}
+              ${lastLog && lastLog.weightKg ? `<span class="badge">${lastLog.weightKg} kg</span>` : ''}
+            </div>
+          </div>`;
+      }).join('');
+
+      const historyList = document.getElementById('historyList');
+      if (state.logs.length === 0) {
+        historyList.innerHTML = '<p style="color:#78716c;font-size:0.9rem;">Aún no hay inspecciones guardadas.</p>';
+      } else {
+        historyList.innerHTML = state.logs.map(l => `
+          <div class="log-entry">
+            <strong>${l.hiveName}</strong> (${l.hiveType}) — <small>${l.date}</small><br/>
+            Reina: ${l.queenStatus} | Cría: ${l.broodFrames || '-'} cuadros | Miel: ${l.honeyLevel} | Polen: ${l.pollenLevel}<br/>
+            Varroa: ${l.varroaStatus} ${l.varroaTreatment ? `(${l.varroaTreatment})` : ''} | Fuerza: ${l.strength} | Temp.: ${l.temperament} ${l.weightKg ? `| Peso: ${l.weightKg} kg` : ''}<br/>
+            ${l.notes ? `<em>Notas: ${l.notes}</em>` : ''}
+          </div>`).join('');
+      }
+    }
+
+    function wordsToNum(t) {
+      const map = { 'uno': '1', 'una': '1', 'dos': '2', 'tres': '3', 'cuatro': '4', 'cinco': '5', 'seis': '6', 'siete': '7', 'ocho': '8', 'nueve': '9', 'diez': '10' };
+      return t.replace(/\b(uno|una|dos|tres|cuatro|cinco|seis|siete|ocho|nueve|diez)\b/g, m => map[m]);
+    }
+
+    function selectHiveByVoice(t) {
+      const select = document.getElementById('hiveSelect');
+      if (t.includes('siguiente colmena')) {
+        if (select.selectedIndex < select.options.length - 1) {
+          select.selectedIndex += 1;
+        } else {
+          select.selectedIndex = 0;
+        }
+        const h = state.hives[select.selectedIndex];
+        if (h) {
+          document.getElementById('hiveType').value = h.type;
+          speak('Seleccionada ' + h.name);
+        }
+        return true;
+      }
+      const match = t.match(/colmena\s+(\d+)/);
+      if (match) {
+        const num = match[1];
+        let idx = state.hives.findIndex(h => h.name.toLowerCase().includes(num));
+        if (idx === -1) {
+          // Si no existe, la creamos automáticamente
+          const newHive = { id: Date.now().toString(), name: 'Colmena ' + num, type: document.getElementById('hiveType').value };
+          state.hives.push(newHive);
+          persist();
+          idx = state.hives.length - 1;
+        }
+        select.selectedIndex = idx;
+        document.getElementById('hiveType').value = state.hives[idx].type;
+        speak('Colmena ' + num);
+        return true;
+      }
+      return false;
+    }
+
+    // Parseador de voz en español
+    function parseSpeech(text) {
+      const t = wordsToNum(text.toLowerCase());
+
+      if (t.includes('limpiar') || t.includes('borrar campos')) {
+        clearForm();
+        speak('Campos limpios');
+        return;
+      }
+
+      if (t.includes('siguiente colmena') || /colmena\s+\d+/.test(t)) {
+        selectHiveByVoice(t);
+      }
+
+      if (t.includes('langstroth')) document.getElementById('hiveType').value = 'Langstroth';
+      if (t.includes('dadant')) document.getElementById('hiveType').value = 'Dadant';
+      if (t.includes('layens')) document.getElementById('hiveType').value = 'Layens';
+      if (t.includes('warré') || t.includes('warre')) document.getElementById('hiveType').value = 'Warre';
+
+      const weightMatch = t.match(/(\d+(?:[.,]\d+)?)\s*(?:kilos|kilo|kg)/);
+      if (weightMatch) document.getElementById('weightKg').value = weightMatch[1].replace(',', '.');
+
+      if (t.includes('reina vista')) document.getElementById('queenStatus').value = 'Vista';
+      else if (t.includes('postura')) document.getElementById('queenStatus').value = 'Postura vista';
+      else if (t.includes('sin reina') || t.includes('ausente')) document.getElementById('queenStatus').value = 'Ausente';
+
+      const broodMatch = t.match(/(\d+)\s*(?:cuadro|cuadros)\s*de\s*cr[ií]a/);
+      if (broodMatch) document.getElementById('broodFrames').value = broodMatch[1];
+
+      if (t.includes('mucha miel') || t.includes('bastante miel')) document.getElementById('honeyLevel').value = 'Bastante';
+      else if (t.includes('llena de miel') || t.includes('alza llena')) document.getElementById('honeyLevel').value = 'Llena';
+      else if (t.includes('poca miel') || t.includes('sin miel')) document.getElementById('honeyLevel').value = 'Escasa';
+
+      if (t.includes('mucho polen') || t.includes('bastante polen')) document.getElementById('pollenLevel').value = 'Bastante';
+      else if (t.includes('poco polen')) document.getElementById('pollenLevel').value = 'Escaso';
+
+      if (t.includes('sin varroa')) document.getElementById('varroaStatus').value = 'Sin varroa';
+      else if (t.includes('mucha varroa') || t.includes('varroa alta')) document.getElementById('varroaStatus').value = 'Alta';
+      else if (t.includes('poca varroa') || t.includes('varroa leve')) document.getElementById('varroaStatus').value = 'Leve';
+
+      if (t.includes('oxálico') || t.includes('oxalico')) document.getElementById('varroaTreatment').value = 'Ácido oxálico';
+      else if (t.includes('apivar')) document.getElementById('varroaTreatment').value = 'Apivar';
+      else if (t.includes('apistan')) document.getElementById('varroaTreatment').value = 'Apistan';
+      else if (t.includes('timol') || t.includes('thymovar')) document.getElementById('varroaTreatment').value = 'Timol';
+      else if (t.includes('fórmico') || t.includes('formico')) document.getElementById('varroaTreatment').value = 'Ácido fórmico';
+
+      if (t.includes('agresiva')) document.getElementById('temperament').value = 'Agresiva';
+      else if (t.includes('nerviosa')) document.getElementById('temperament').value = 'Nerviosa';
+      else if (t.includes('dócil') || t.includes('docil') || t.includes('tranquila')) document.getElementById('temperament').value = 'Dócil';
+
+      if (t.includes('realera')) document.getElementById('strength').value = 'Con realeras';
+      else if (t.includes('débil') || t.includes('debil')) document.getElementById('strength').value = 'Débil';
+      else if (t.includes('fuerte')) document.getElementById('strength').value = 'Fuerte';
+
+      const notesEl = document.getElementById('notes');
+      if (!t.includes('guardar')) {
+        notesEl.value = (notesEl.value ? notesEl.value + ' | ' : '') + text;
+      }
+
+      if (t.includes('guardar')) {
+        saveInspection(true);
+      }
+    }
+
+    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+    const voiceBtn = document.getElementById('voiceBtn');
+    const voiceStatus = document.getElementById('voiceStatus');
+    const transcriptPreview = document.getElementById('transcriptPreview');
+    const handsFreeBtn = document.getElementById('handsFreeBtn');
+
+    if (SpeechRecognition) {
+      recognition = new SpeechRecognition();
+      recognition.lang = 'es-ES';
+      recognition.interimResults = false;
+      recognition.continuous = false;
+
+      voiceBtn.addEventListener('click', () => {
+        if (!listening) {
+          recognition.start();
+          listening = true;
+          voiceBtn.classList.add('listening');
+          voiceStatus.textContent = 'Escuchando... habla ahora';
+        } else {
+          handsFreeMode = false;
+          handsFreeBtn.classList.remove('active');
+          handsFreeBtn.textContent = 'Activar Modo Manos Libres (continuo)';
+          recognition.stop();
+        }
+      });
+
+      recognition.onresult = (event) => {
+        const transcript = event.results[0][0].transcript;
+        transcriptPreview.textContent = '"' + transcript + '"';
+        parseSpeech(transcript);
+        if (!handsFreeMode) {
+          voiceStatus.textContent = '¡Campos rellenados! Revisa y guarda.';
+        }
+      };
+
+      recognition.onerror = (e) => {
+        voiceStatus.textContent = 'Error de micrófono: ' + e.error;
+      };
+
+      recognition.onend = () => {
+        listening = false;
+        voiceBtn.classList.remove('listening');
+        if (handsFreeMode) {
+          // Reinicio automático para escucha continua
+          setTimeout(() => {
+            if (handsFreeMode && !listening) {
+              try {
+                recognition.start();
+                listening = true;
+                voiceBtn.classList.add('listening');
+              } catch (err) {}
+            }
+          }, 350);
+        }
+      };
+    } else {
+      voiceStatus.textContent = 'Tu navegador no soporta dictado por voz (usa Chrome en Android).';
+    }
+
+    function toggleHandsFree() {
+      if (!recognition) return alert('Usa Google Chrome en Android para el modo voz.');
+      handsFreeMode = !handsFreeMode;
+      if (handsFreeMode) {
+        handsFreeBtn.classList.add('active');
+        handsFreeBtn.textContent = 'Manos Libres ACTIVO (pulsar para parar)';
+        requestWakeLock();
+        speak('Modo manos libres activado');
+        voiceStatus.textContent = 'Manos libres activo: habla cuando quieras';
+        if (!listening) {
+          try {
+            recognition.start();
+            listening = true;
+            voiceBtn.classList.add('listening');
+          } catch (e) {}
+        }
+      } else {
+        handsFreeBtn.classList.remove('active');
+        handsFreeBtn.textContent = 'Activar Modo Manos Libres (continuo)';
+        releaseWakeLock();
+        speak('Modo manos libres desactivado');
+        voiceStatus.textContent = 'Manos libres detenido.';
+        recognition.stop();
+      }
+    }
+
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.register('sw.js').catch(() => {});
+    }
+
+    renderAll();
+  </script>
+</body>
+</html>
